@@ -1,0 +1,97 @@
+﻿{
+  "fields": [
+    {
+      "id": "department",
+      "type": "text",
+      "required": true,
+      "label": "Номер отделения"
+    },
+    {
+      "id": "code",
+      "type": "text",
+      "required": true,
+      "label": "Шифр"
+    },
+    {
+      "id": "history",
+      "type": "text",
+      "required": true,
+      "label": "Номер истории болезни"
+    },
+    {
+      "id": "condition",
+      "type": "choice",
+      "required": false,
+      "label": "Состояние при поступлении",
+      "options": [
+        "Удовлетворительно",
+        "Средней тяжести",
+        "Тяжелое",
+        "Крайней тяжести"
+      ]
+    },
+    {
+      "id": "residence",
+      "type": "choice",
+      "required": false,
+      "label": "Место жительства",
+      "options": [
+        "Село",
+        "Область",
+        "НН",
+        "Другие"
+      ]
+    },
+    {
+      "id": "age",
+      "type": "choice",
+      "required": false,
+      "label": "Возраст",
+      "options": [
+        "До месяца",
+        "Менее года",
+        "1 год",
+        "2 года",
+        "3-6 лет",
+        "7+"
+      ]
+    },
+    {
+      "id": "admission",
+      "type": "choice",
+      "required": false,
+      "label": "Сроки поступления",
+      "options": [
+        "До 1 дня",
+        "3 дня",
+        "6 дней",
+        "10 дней",
+        "Более 10 дней"
+      ]
+    },
+    {
+      "id": "outcome",
+      "type": "choice",
+      "required": false,
+      "label": "Исход",
+      "options": [
+        "Выздоровление",
+        "Улучшение",
+        "Без перемен",
+        "Ухудшение"
+      ]
+    },
+    {
+      "id": "bed_days",
+      "type": "number",
+      "required": true,
+      "label": "Число койко-дней"
+    },
+    {
+      "id": "note",
+      "type": "text",
+      "required": false,
+      "label": "Примечание"
+    }
+  ]
+}
