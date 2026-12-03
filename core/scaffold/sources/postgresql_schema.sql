@@ -1,3 +1,0 @@
--- Annual tables are created by storage.js on the first write.
--- Grant the application CREATE on its target schema and SELECT, INSERT, UPDATE on its tables.
--- Keep the configured search_path consistent for all application users.
