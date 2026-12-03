@@ -1,0 +1,12 @@
+﻿{
+  "backend": "sqlite",
+  "sqlite": {
+    "driver": "SQLite3 ODBC Driver"
+  },
+  "postgresql": {
+    "dsn": "",
+    "user": "",
+    "password": ""
+  },
+  "project_name": "admission-data"
+}
