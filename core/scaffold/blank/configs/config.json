@@ -8,14 +8,14 @@
   "report_aliases": {},
   "journal": {
     "columns": [{"kind": "time"}, {"kind": "field", "field": "name"}],
-    "sheet": 1,
+    "sheet": "Данные",
     "first_row": 3,
     "marker": "PROJECT_JOURNAL_V1"
   },
   "summary": {
     "group_field": "name",
     "columns": [],
-    "sheet": 1,
+    "sheet": "Данные",
     "first_row": 4,
     "marker": "PROJECT_SUMMARY_V1",
     "title": "Отчёт за {year} год"
