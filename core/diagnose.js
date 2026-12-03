@@ -1,6 +1,6 @@
 // Run with 32-bit cscript. Read-only checks; no database or workbook is changed.
 var fso = new ActiveXObject('Scripting.FileSystemObject');
-var root = WScript.Arguments.Item(0);
+var root = fso.GetAbsolutePathName(WScript.Arguments.Item(0));
 var failures = 0;
 function checkFile(path) {
   var ok = fso.FileExists(path);
