@@ -11,7 +11,7 @@ function checkCom(name, required) {
   try { var obj = new ActiveXObject(name); WScript.Echo('OK: ' + name); return obj; }
   catch (e) { WScript.Echo((required ? 'ERROR: ' : 'OPTIONAL: ') + name + ' - ' + (e.description || e.message)); if (required) failures++; return null; }
 }
-var core = fso.BuildPath(fso.GetParentFolderName(fso.GetParentFolderName(root)), 'core');
+var core = fso.BuildPath(root, 'core');
 var names = ['config.js', 'storage.js', 'report.js', 'report-ui.js'];
 for (var i = 0; i < names.length; i++) checkFile(fso.BuildPath(core, names[i]));
 checkFile(fso.BuildPath(root, 'configs\\config.json'));
