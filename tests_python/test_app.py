@@ -38,6 +38,9 @@ class ApplicationTest(unittest.TestCase):
         work=self.parent/'test';work.mkdir();(work/'form.json').write_text(json.dumps(self.form),encoding='utf-8');(work/'sentinel').write_text('keep')
         with patch.object(server.repository,'connect',self.fake_connection),patch.object(server.repository,'ensure_schema'),patch.object(server.repository,'verify_existing') as verify:
             self.assertEqual(self.client.post('/api/connect',json=self.connection,headers=self.headers).status_code,200);verify.assert_called_once();self.assertEqual((work/'sentinel').read_text(),'keep')
+    def test_instance_endpoint_identifies_this_checkout(self):
+        response=self.client.get('/api/instance')
+        self.assertEqual(response.json,{'application':'forms-and-excels','instance':server.INSTANCE_ID})
     def test_token_and_external_password(self):
         self.assertEqual(self.client.post('/api/connect',json=self.connection).status_code,403)
         self.connection.update(mode='external',host='db.example')

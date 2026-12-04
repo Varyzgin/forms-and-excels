@@ -1,4 +1,5 @@
 """Local-only browser application. No network listener outside loopback."""
+import hashlib
 import io
 import json
 import os
@@ -19,6 +20,7 @@ ROOT=Path(__file__).resolve().parent.parent
 LOCAL=ROOT/'.local'
 SETTINGS=LOCAL/'settings.json'
 TOKEN=secrets.token_urlsafe(32)
+INSTANCE_ID=hashlib.sha256(os.path.normcase(str(ROOT.resolve())).encode('utf-8')).hexdigest()
 state={'password':None,'ready':False}
 lock=threading.RLock()
 app=Flask(__name__)
@@ -108,6 +110,11 @@ def headers(response):
 
 @app.get('/')
 def index(): return render_template('index.html',token=TOKEN)
+
+
+@app.get('/api/instance')
+def instance():
+    return jsonify({'application':'forms-and-excels','instance':INSTANCE_ID})
 
 
 @app.get('/api/state')
