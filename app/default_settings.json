@@ -1,0 +1,8 @@
+{
+  "mode": "managed",
+  "host": "127.0.0.1",
+  "port": 55432,
+  "database": "forms",
+  "user": "forms",
+  "sslmode": "prefer"
+}

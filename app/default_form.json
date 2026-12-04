@@ -1,0 +1,7 @@
+{
+  "title": "Новая форма",
+  "remember_fields": [],
+  "fields": [
+    {"id": "name", "type": "text", "required": true, "label": "Название"}
+  ]
+}

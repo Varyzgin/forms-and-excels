@@ -1,16 +1,16 @@
 .DS_Store
 **/.DS_Store
-
-# Локальные данные и сформированные отчёты
-/data/
-/reports/
-**/tmp_database/*.sqlite
-**/tmp_database/*.sqlite-*
-**/output/
-
-# Локальный проект создаётся Initialise.cmd
+.venv/
+__pycache__/
+*.pyc
+.local/
+# Локальные файлы предыдущих версий и базы пользователей
 /configs/
 /sources/
 /templates/
 /tools/
 /*Form.cmd
+/data/
+/reports/
+*.sqlite
+*.sqlite-*
