@@ -3,6 +3,7 @@ import json
 import re
 from datetime import datetime
 import psycopg
+from psycopg import sql
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS form_responses (
@@ -21,6 +22,25 @@ CREATE TABLE IF NOT EXISTS form_answers (
 
 def connect(settings, password):
     return psycopg.connect(host=settings['host'], port=settings['port'], dbname=settings['database'], user=settings['user'], password=password, sslmode=settings['sslmode'], connect_timeout=5)
+
+
+def connect_or_create_local(settings, password):
+    try:
+        return connect(settings, password)
+    except psycopg.OperationalError as original:
+        if settings.get('mode') != 'local' or settings['database'] == 'postgres': raise
+        maintenance=dict(settings, database='postgres')
+        try: admin=connect(maintenance,password)
+        except psycopg.OperationalError: raise original
+        with admin:
+            admin.autocommit=True
+            exists=admin.execute('SELECT 1 FROM pg_database WHERE datname=%s',(settings['database'],)).fetchone()
+            if not exists:
+                permitted=admin.execute('SELECT rolcreatedb OR rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()
+                if not permitted or not permitted[0]: raise ValueError('База не найдена; у пользователя нет права CREATEDB для её создания.')
+                try: admin.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(settings['database'])))
+                except psycopg.errors.DuplicateDatabase: pass
+        return connect(settings,password)
 
 
 def ensure_schema(conn, create=True):

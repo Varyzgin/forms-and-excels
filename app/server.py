@@ -128,6 +128,7 @@ def get_state():
         except (ValueError,KeyError,OSError): continue
     result={'configured':bool(settings),'ready':state['ready'],'settings':settings,'examples':examples,'defaults':json.loads((ROOT/'app/default_settings.json').read_text(encoding='utf-8'))}
     if settings:
+        result['active_example']=project_example(settings) or 'custom'
         try: result['form']=load_form(settings)
         except (OSError,ValueError): result['ready']=False
     return jsonify(result)
@@ -151,7 +152,7 @@ def setup():
                     name=metadata['project_name'];src=example/'configs/config.json'
                 else: raise ValueError('Неверный пример')
                 if not name_ok(name): raise ValueError('Имя проекта: латинские буквы, цифры, дефис или подчёркивание')
-                settings={'project_name':name, 'postgres':pg_settings(data)}
+                settings={'project_name':name, 'example':choice, 'postgres':pg_settings(data)}
                 work=project_path(settings); existing=work/'form.json'
                 if existing.exists(): form=validate_config(json.loads(existing.read_text(encoding='utf-8')))
                 else: form=validate_config(json.loads(src.read_text(encoding='utf-8-sig')))
@@ -164,7 +165,7 @@ def setup():
             if settings['postgres']['mode'] in ('local','managed'): settings['postgres']['password']=password
             else: settings['postgres'].pop('password',None)
             if settings['postgres']['mode']=='managed': local_postgres.prepare(work, settings['postgres'], password, allow_create=first_run)
-            with repository.connect(settings['postgres'],password) as conn:
+            with repository.connect_or_create_local(settings['postgres'],password) as conn:
                 repository.ensure_schema(conn,create=first_run)
                 if first_run and work.exists(): repository.verify_existing(conn,form)
             # Never overwrite existing project form or generator files.
@@ -172,12 +173,6 @@ def setup():
             if not (work/'form.json').exists(): atomic_json(work/'form.json',form)
             queries=work/'generators'/'queries'
             queries.mkdir(parents=True,exist_ok=True)
-            if first_run and choice and choice != 'custom':
-                for query in (ROOT/'examples'/choice/'queries').glob('*.sql'):
-                    if name_ok(query.stem):
-                        try:
-                            with (queries/query.name).open('x',encoding='utf-8') as out: out.write(query.read_text(encoding='utf-8'))
-                        except FileExistsError: pass
             (work/'reports').mkdir(parents=True,exist_ok=True)
             LOCAL.mkdir(exist_ok=True)
             atomic_json(SETTINGS,settings)
@@ -233,6 +228,29 @@ def save_response():
 @app.post('/api/query/build')
 def build_form_query():
     try: _,form=current(); return jsonify({'sql':build_query(form)})
+    except Exception as exc:return jsonify({'error':error_text(exc)}),400
+
+
+def project_example(settings):
+    choice=settings.get('example')
+    if choice and choice!='custom' and name_ok(choice): return choice
+    if choice=='custom': return None
+    for path in (ROOT/'examples').glob('*/example.json'):
+        try:
+            metadata=json.loads(path.read_text(encoding='utf-8'))
+            if metadata.get('project_name')==settings['project_name'] and name_ok(path.parent.name): return path.parent.name
+        except (ValueError,OSError): continue
+    return None
+
+
+@app.get('/api/example-queries')
+def example_queries():
+    try:
+        settings,_=current(); choice=project_example(settings);result=[]
+        if choice:
+            for path in sorted((ROOT/'examples'/choice/'queries').glob('*.sql')):
+                if name_ok(path.stem):result.append({'name':path.stem,'sql':path.read_text(encoding='utf-8')})
+        return jsonify(result)
     except Exception as exc:return jsonify({'error':error_text(exc)}),400
 
 

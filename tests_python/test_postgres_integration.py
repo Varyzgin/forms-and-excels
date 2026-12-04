@@ -31,7 +31,12 @@ class PostgreSQLIntegration(unittest.TestCase):
                 actual_settings=json.loads((root/'.local/settings.json').read_text(encoding='utf-8'));self.assertGreater(len(actual_settings['postgres']['password']),20)
                 values={'department':'1','code':'ABC','history':'11','residence':'Село','age':'До месяца','condition':'Тяжелое','admission':'3 дня','outcome':'Улучшение','bed_days':'5','note':'Тест'}
                 resp=client.post('/api/responses',json=values,headers=headers);self.assertEqual(resp.status_code,200,resp.get_data(as_text=True))
-                self.assertIn('journal',client.get('/api/generators').json)
+                self.assertEqual(client.get('/api/generators').json,[])
+                examples=client.get('/api/example-queries').json
+                self.assertEqual({x['name'] for x in examples},{'journal','statistics'})
+                self.assertEqual(client.get('/api/generators').json,[])
+                for example in examples:
+                    self.assertEqual(client.post('/api/generators',json=example,headers=headers).status_code,200)
                 resp=client.post('/api/generators/journal/run',json={'year':str(__import__('datetime').datetime.now().year)},headers=headers);self.assertEqual(resp.status_code,200,resp.get_data(as_text=True))
                 output=parent/'statistics-data'/'reports'/resp.json['file'];sheet=load_workbook(output).active
                 self.assertEqual(sheet.max_column,36);self.assertEqual(sheet['E2'].value,'1');self.assertEqual(sheet['AE2'].value,'5.0')
@@ -52,6 +57,15 @@ class PostgreSQLIntegration(unittest.TestCase):
                 self.assertEqual(client.post('/api/generators/stacked/run',json={'year':'2026'},headers=headers).status_code,400)
                 import psycopg
                 pg=actual_settings['postgres']
+                admin_secret=(parent/'statistics-data'/'postgres-admin.secret').read_text(encoding='utf-8')
+                with psycopg.connect(host='127.0.0.1',port=port,user='postgres',dbname='postgres',password=admin_secret,sslmode='disable',autocommit=True) as admin:
+                    admin.execute("CREATE ROLE limited LOGIN CREATEDB PASSWORD 'test-only-password'")
+                created=server.repository.connect_or_create_local({'mode':'local','host':'127.0.0.1','port':port,'database':'new_for_limited','user':'limited','sslmode':'disable'},'test-only-password')
+                with created:
+                    self.assertEqual(created.execute('SELECT current_user, current_database()').fetchone(),('limited','new_for_limited'))
+                no_privilege=dict(pg,mode='local',database='cannot_create')
+                with self.assertRaisesRegex(ValueError,'CREATEDB'):server.repository.connect_or_create_local(no_privilege,pg['password'])
+
                 with psycopg.connect(host=pg['host'],port=pg['port'],dbname=pg['database'],user=pg['user'],password=pg['password']) as conn:
                     conn.execute('ALTER TABLE form_responses ALTER COLUMN created_at DROP NOT NULL')
                 self.assertFalse(client.get('/api/health').json['ready'])

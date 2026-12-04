@@ -38,6 +38,20 @@ class ApplicationTest(unittest.TestCase):
         work=self.parent/'test';work.mkdir();(work/'form.json').write_text(json.dumps(self.form),encoding='utf-8');(work/'sentinel').write_text('keep')
         with patch.object(server.repository,'connect',self.fake_connection),patch.object(server.repository,'ensure_schema'),patch.object(server.repository,'verify_existing') as verify:
             self.assertEqual(self.client.post('/api/connect',json=self.connection,headers=self.headers).status_code,200);verify.assert_called_once();self.assertEqual((work/'sentinel').read_text(),'keep')
+    def test_example_queries_are_not_created_until_requested(self):
+        example=self.root/'examples'/'sample';(example/'configs').mkdir(parents=True);(example/'queries').mkdir()
+        (example/'example.json').write_text(json.dumps({'title':'Пример','project_name':'sample'}),encoding='utf-8')
+        (example/'configs'/'config.json').write_text(json.dumps(self.form),encoding='utf-8')
+        (example/'queries'/'journal.sql').write_text('SELECT 1',encoding='utf-8')
+        self.connection['example']='sample'
+        with patch.object(server.repository,'connect',self.fake_connection),patch.object(server.repository,'ensure_schema'):
+            self.assertEqual(self.client.post('/api/connect',json=self.connection,headers=self.headers).status_code,200)
+            self.assertEqual(self.client.get('/api/generators').json,[])
+            self.assertEqual(self.client.get('/api/example-queries').json,[{'name':'journal','sql':'SELECT 1'}])
+            path=self.parent/'sample'/'generators'/'queries'/'journal.sql'
+            self.assertFalse(path.exists())
+            self.assertEqual(self.client.post('/api/generators',json={'name':'journal','sql':'SELECT 1'},headers=self.headers).status_code,200)
+            self.assertEqual(path.read_text(encoding='utf-8'),'SELECT 1')
     def test_instance_endpoint_identifies_this_checkout(self):
         response=self.client.get('/api/instance')
         self.assertEqual(response.json,{'application':'forms-and-excels','instance':server.INSTANCE_ID})

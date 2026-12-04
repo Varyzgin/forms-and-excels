@@ -1,8 +1,8 @@
 {
-  "mode": "managed",
+  "mode": "local",
   "host": "127.0.0.1",
-  "port": 55432,
+  "port": 5432,
   "database": "forms",
-  "user": "forms",
+  "user": "postgres",
   "sslmode": "prefer"
 }
